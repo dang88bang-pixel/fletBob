@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # libarchive 3.8.11 wird von scripts/fetch_native_deps.sh bereitgestellt.
-set(LIBARCHIVE_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../third_party/libarchive")
+set(LIBARCHIVE_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/libarchive")
 if(NOT EXISTS "${LIBARCHIVE_SRC_DIR}/CMakeLists.txt")
     message(FATAL_ERROR
         "libarchive-Quellcode fehlt unter ${LIBARCHIVE_SRC_DIR}. "

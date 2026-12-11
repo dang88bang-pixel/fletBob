@@ -9,13 +9,17 @@ object Json {
 
     fun build(block: JsonObjectScope.() -> Unit): String {
         val sb = StringBuilder(256)
+        sb.append('{')
         JsonObjectScope(sb).apply(block)
+        sb.append('}')
         return sb.toString()
     }
 
     fun arrayBuild(block: JsonArrayScope.() -> Unit): String {
         val sb = StringBuilder(128)
+        sb.append('[')
         JsonArrayScope(sb).apply(block)
+        sb.append(']')
         return sb.toString()
     }
 

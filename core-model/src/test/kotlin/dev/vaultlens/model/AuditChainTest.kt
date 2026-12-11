@@ -63,9 +63,6 @@ class AuditChainTest {
         store.append("B", "zwei | mit pipe", ts)
 
         val loaded = store.load()
-        println("AUDIT-DEBUG datei-inhalt<<\n" + file.readText() + "\n>>")
-        println("AUDIT-DEBUG entries=" + loaded.entries)
-        println("AUDIT-DEBUG verification=" + loaded.verification)
         assertEquals("Erwartet 2 Einträge, Datei: " + file.readText(), 2, loaded.entries.size)
         assertTrue(loaded.verification.valid)
         assertEquals("zwei | mit pipe", loaded.entries[1].details)
