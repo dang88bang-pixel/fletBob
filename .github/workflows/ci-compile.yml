@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 concurrency:
@@ -48,6 +48,20 @@ jobs:
             app/build/outputs/apk/**/*.apk
             app/build/outputs/logs/
           if-no-files-found: ignore
+
+      - name: Release mit geprüfter APK veröffentlichen
+        if: success() && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          NOTES="$(printf 'VaultLens APK (arm64-v8a, Standard-Flavor, Debug-Signatur).\n\nCommit: %s\n\nGeprüft durch scripts/verify_apk_gate.sh: native Bibliotheken, JNI-Symbole, 16-KB-Alignment, Least-Privilege-Berechtigungen, Signatur.\n\nInstallation: APK auf das Galaxy S10 übertragen, \"Unbekannte Quellen\" für den Dateimanager erlauben, installieren.' "${GITHUB_SHA}")"
+          gh release create "$TAG" \
+            dist_verified/vaultlens-*.apk \
+            dist_verified/vaultlens-*.apk.sha256 \
+            --title "VaultLens $TAG" \
+            --notes "$NOTES" \
+            --target "${GITHUB_SHA}"
 
       - name: Log als Issue-Kommentar veröffentlichen
         if: always()

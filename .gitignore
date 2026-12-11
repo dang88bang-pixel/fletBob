@@ -30,3 +30,4 @@ dist_verified/
 # OS noise
 .DS_Store
 Thumbs.db
+dist_apk/
