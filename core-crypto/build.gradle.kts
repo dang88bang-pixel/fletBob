@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "dev.vaultlens.crypto"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26
