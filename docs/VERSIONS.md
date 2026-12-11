@@ -19,7 +19,7 @@ Stand 11.12.2026. Versionen, die per GitHub-API geprüft wurden, sind markiert.
 | Android apksig | 8.7.3 | Apache-2.0 | offizielles AOSP-Artefakt statt Fork |
 | Conscrypt | 2.5.3 | Apache-2.0 | TLS-Provider (nur falls benötigt) |
 | usb-serial-for-android | 3.9.0 | MIT | CDC-ACM-Treiber |
-| Kotlin / AGP | 2.0.21 / 8.7.3 | Apache-2.0 | Gradle 8.11.1 |
+| Kotlin / AGP | 2.2.20 / 8.10.1 | Apache-2.0 | Gradle 8.11.1, compileSdk 36 (von biometric 1.4.0 und SQLCipher 4.21.0 gefordert) |
 
 ## Abweichungen von der Spezifikation (bewusst)
 

@@ -31,7 +31,12 @@ bash scripts/fetch_native_deps.sh          # libarchive 3.8.11 + sherpa-onnx v2.
 gradle :app:assembleStandardDebug           # ohne Wrapper; alternativ ./gradlew nach `gradle wrapper`
 gradle testDebugUnitTest                    # JVM-Tests (Audit, Krypto, ADB, NBU, PDF-Leak, DQT, PII, Provenance)
 bash scripts/verify_apk_gate.sh 1           # Binär-, JNI-, 16-KB-, Permission- & Signatur-Gate
+bash scripts/ci_build_all.sh                # kompletter CI-Lauf (Kompilieren, Tests, APK, Gate)
 ```
+
+**Status:** Der Build ist in GitHub Actions grün – inklusive Unit-Tests, `assembleStandardDebug`
+und bestandenem APK-Gate. Fertige APK: siehe *Releases* im Repository, Details in
+`docs/APK.md` (Installation, SHA-256-Prüfung, Erwartungen beim ersten Start).
 
 Release-Signatur ausschließlich über Umgebungsvariablen (`VAULTLENS_KEYSTORE_PATH`,
 `VAULTLENS_STORE_PASSWORD`, `VAULTLENS_KEY_ALIAS`, `VAULTLENS_KEY_PASSWORD`); es liegen

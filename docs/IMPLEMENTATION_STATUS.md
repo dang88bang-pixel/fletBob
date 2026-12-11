@@ -69,12 +69,35 @@ Platzhalterklassen und keine vorgetäuschten Funktionen.
 | Freelist-Datensatzrekonstruktion (sqlite4n6) | Nur String-Carving aus Freelist/WAL, keine Tabellen-Rekonstruktion – als solche gekennzeichnet. |
 | RFC-3161 / OpenTimestamps | Nicht implementiert; Manifest-Signatur ist lokal und unabhängig prüfbar. |
 
-## Was noch verifiziert werden muss
+## Build- und Teststatus (CI, 11.12.2026)
 
-Die Builds wurden in dieser Umgebung **nicht** ausgeführt (kein JDK, kein Android-SDK, kein
-NDK). Erwartete erste Fehlerquellen bei einem echten Build:
+Der vollständige Build läuft in GitHub Actions und ist **grün**:
 
-1. Auflösbarkeit der in `libs.versions.toml` gepinnten Versionen (siehe `docs/VERSIONS.md`).
-2. sherpa-onnx-Kotlin-API-Pfad nach `fetch_native_deps.sh` (`engine-ai/third_party/...`).
-3. libarchive-CMake-Zielname (`archive_static` vs. `archive`) – im CMake bereits abgefangen.
-4. Gerätespezifische libaums-Verhalten (SCSI-Timeouts) – SAF-Fallback ist vorhanden.
+- Kompilierung aller 9 Module (`:app:compileStandardDebugKotlin`) erfolgreich.
+- JVM-Unit-Tests aller Module erfolgreich (core-model, core-crypto, bridge-hardware,
+  engine-forensics, engine-ai, engine-provenance).
+- `assembleStandardDebug` erzeugt `app-standard-debug.apk` (arm64-v8a).
+- `scripts/verify_apk_gate.sh` besteht: `libvaultlens_native.so` und
+  `libsherpa-onnx-jni.so` enthalten, alle vier JNI-Symbole vorhanden,
+  `zipalign -P 16` erfüllt, Least-Privilege-Berechtigungen, Signatur gültig.
+
+Dabei gefundene und behobene Fehler (nur durch echte Kompilierung sichtbar):
+
+1. `Json.build`/`arrayBuild` setzten keine äußeren Klammern – jedes Audit-JSONL war
+   unparsebar, wodurch die Kette faktisch immer wieder bei Sequenz 1 begann.
+2. `.vlenc`-Terminator wurde beim Entschlüsseln nie erkannt (`AEADBadTagException` bei
+   jeder Datei, auch bei leeren).
+3. Kotlin-Metadaten von `androidx.biometric 1.4.0`/`sqlcipher 4.21.0` verlangten
+   Kotlin 2.2 und `compileSdk 36`/AGP ≥ 8.9.1.
+4. Namenskollision `Ed25519Signer` (eigene Klasse vs. BouncyCastle), apksig-API
+   (`signerCertificates` statt `signers`), Tink-`AesGcmJce` nicht verfügbar →
+   AES-GCM direkt über JCE.
+5. libaums: `BlockDeviceDriver.blocks` fehlte, doppelter Companion, `MtpConstants.FORMAT_ANY`
+   existiert nicht.
+6. CMake-Pfad zu libarchive zeigte eine Ebene zu hoch.
+
+## Was weiterhin nur auf echter Hardware belegbar ist
+
+Emulator-/Gerätetests (USB-OTG mit Nokia E72, Biometrie-Prompt, PDF-Rendering auf dem S10)
+lassen sich in CI nicht ausführen. Die App deaktiviert fehlende Voraussetzungen sichtbar
+und nennt den Grund in der On-Device-Diagnose.
