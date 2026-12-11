@@ -1,8 +1,4 @@
-name: Kompilierlauf (Rückmeldung für Agent)
-
-# Dieser Workflow existiert, damit der Agent Build-Fehler ohne lokale
-# Android-Toolchain auswerten kann: das vollständige Gradle-Log wird als
-# Issue-Kommentar veröffentlicht und ist damit über die API lesbar.
+name: Build & Diagnose
 
 on:
   push:
@@ -14,13 +10,13 @@ permissions:
   issues: write
 
 concurrency:
-  group: compile-${{ github.ref }}
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  compile:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -33,42 +29,36 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
-      - name: Native Abhängigkeiten
+      - name: NDK & CMake bereitstellen
         run: |
-          set -o pipefail
-          bash scripts/fetch_native_deps.sh 2>&1 | tee -a ci.log
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" \
+            "ndk;27.2.12479018" "cmake;3.31.6" >/dev/null
 
-      - name: Kotlin kompilieren (alle Module, ohne NDK)
-        run: |
-          set -o pipefail
-          gradle --continue --console=plain :app:compileStandardDebugKotlin 2>&1 | tee -a ci.log
+      - name: Kompilieren, Tests, APK
+        run: bash scripts/ci_build_all.sh
 
-      - name: JVM-Tests
-        if: success()
-        run: |
-          set -o pipefail
-          gradle --continue --console=plain :core-model:test :engine-provenance:test 2>&1 | tee -a ci.log
-
-      - name: API-Probe der Fremdbibliotheken
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: |
-          set -o pipefail
-          bash scripts/ci_api_probe.sh 2>&1 | tee probe.log
+        with:
+          name: vaultlens-apk
+          path: |
+            dist_verified/
+            app/build/outputs/apk/**/*.apk
+            app/build/outputs/logs/
+          if-no-files-found: ignore
 
       - name: Log als Issue-Kommentar veröffentlichen
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          touch ci.log probe.log
+          touch ci.log
           {
             echo "### Lauf ${{ github.run_id }} (${GITHUB_SHA:0:8})"
             echo '```'
-            tail -c 30000 ci.log
-            echo '```'
-            echo "### API-Probe"
-            echo '```'
-            head -c 20000 probe.log
+            tail -c 48000 ci.log
             echo '```'
           } > body.md
           NUM="$(gh issue list --state open --search 'CI-Logs in:title' --json number --jq '.[0].number' 2>/dev/null || true)"
@@ -76,9 +66,4 @@ jobs:
             gh issue create --title "CI-Logs" --body-file body.md
           else
             gh issue comment "$NUM" --body-file body.md
-          fi || echo "Issue-Update fehlgeschlagen (nicht kritisch)."
-
-      - name: Fehlerlog zusätzlich als Annotation
-        if: failure()
-        run: |
-          echo "::error title=Kompilierung fehlgeschlagen::Siehe Issue 'CI-Logs' für das vollständige Gradle-Log."
+          fi || echo "Issue-Update fehlgeschlagen."
