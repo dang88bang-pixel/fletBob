@@ -109,9 +109,4 @@ cp "$APK" "$DIST_DIR/${BASE_NAME}.apk"
 ( cd "$DIST_DIR" && sha256sum "${BASE_NAME}.apk" > "${BASE_NAME}.apk.sha256" )
 echo "  OK: $DIST_DIR/${BASE_NAME}.apk"
 cat "$DIST_DIR/${BASE_NAME}.apk.sha256"
-APK_NAME="$(basename "$APK")"
-DIST_APK="$DIST_DIR/vaultlens-${RUN_NUMBER}.apk"
-cp -f "$APK" "$DIST_APK"
-( cd "$DIST_DIR" && sha256sum "vaultlens-${RUN_NUMBER}.apk" > "vaultlens-${RUN_NUMBER}.apk.sha256" )
-echo "  OK: $DIST_APK"
 echo "APK-Gate erfolgreich abgeschlossen."
