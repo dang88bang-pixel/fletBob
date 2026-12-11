@@ -36,7 +36,7 @@ class BinarySignaturesTest {
 
     @Test
     fun `sqlite header is recognised`() {
-        val file = File.createTempFile("db", ".sqlite")
+        val file = File.createTempFile("sqlite", ".sqlite")
         file.writeBytes("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII) + ByteArray(100))
         val triage = BinarySignatures.triage(file)
         assertEquals("application/vnd.sqlite3", triage.detectedMime)

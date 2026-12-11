@@ -31,6 +31,7 @@ object ChunkedFileCipher {
     private const val VERSION: Byte = 1
     private const val CHUNK_SIZE = 64 * 1024
     private const val TAG_BITS = 128
+    private const val TAG_BYTES = TAG_BITS / 8
     private const val NONCE_BYTES = 12
     private const val HEADER_BYTES = 6 + 1 + 4 + NONCE_BYTES
 
@@ -89,7 +90,7 @@ object ChunkedFileCipher {
 
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         val indexAad = ByteArray(4)
-        val ciphertextBuffer = ByteArray(chunkSize + 16)
+        val ciphertextBuffer = ByteArray(chunkSize + TAG_BYTES)
         var expectedIndex = 0
         var sawFinal = false
 
@@ -110,7 +111,9 @@ object ChunkedFileCipher {
             System.arraycopy(headerChunk, 0, indexAad, 0, 4)
             cipher.updateAAD(indexAad)
 
-            if (length == 0) {
+            // Der Terminator enthält ausschließlich den 16-Byte-Tag (Längenfeld 16).
+            // Ein Datenchunk hat immer mindestens ein Nutzbyte, daher ist das eindeutig.
+            if (length == TAG_BYTES) {
                 cipher.updateAAD("FINAL".toByteArray(Charsets.US_ASCII))
                 cipher.doFinal(ct) // wirft bei Manipulation
                 sawFinal = true

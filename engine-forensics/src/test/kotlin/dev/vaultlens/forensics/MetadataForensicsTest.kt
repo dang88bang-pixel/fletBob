@@ -41,8 +41,8 @@ class MetadataForensicsTest {
     @Test
     fun `identical dqt tables compare equal`() {
         val forensics = MetadataForensics()
-        val first = java.io.File.createTempFile("a", ".jpg").apply { writeBytes(jpegWithDqt()) }
-        val second = java.io.File.createTempFile("b", ".jpg").apply { writeBytes(jpegWithDqt()) }
+        val first = java.io.File.createTempFile("first", ".jpg").apply { writeBytes(jpegWithDqt()) }
+        val second = java.io.File.createTempFile("second", ".jpg").apply { writeBytes(jpegWithDqt()) }
         val comparison = forensics.compareDqt(first, second)
         assertTrue(comparison.identicalTables)
         assertFalse(comparison.detail.isBlank())
