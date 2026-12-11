@@ -1,0 +1,74 @@
+name: Kompilierlauf (Rückmeldung für Agent)
+
+# Dieser Workflow existiert, damit der Agent Build-Fehler ohne lokale
+# Android-Toolchain auswerten kann: das vollständige Gradle-Log wird als
+# Issue-Kommentar veröffentlicht und ist damit über die API lesbar.
+
+on:
+  push:
+    branches: ["arena/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Native Abhängigkeiten
+        run: |
+          set -o pipefail
+          bash scripts/fetch_native_deps.sh 2>&1 | tee -a ci.log
+
+      - name: Kotlin kompilieren (alle Module, ohne NDK)
+        run: |
+          set -o pipefail
+          gradle --continue --console=plain :app:compileStandardDebugKotlin 2>&1 | tee -a ci.log
+
+      - name: JVM-Tests
+        if: success()
+        run: |
+          set -o pipefail
+          gradle --continue --console=plain :core-model:test :engine-provenance:test 2>&1 | tee -a ci.log
+
+      - name: Log als Issue-Kommentar veröffentlichen
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch ci.log
+          {
+            echo "### Lauf ${{ github.run_id }} (${GITHUB_SHA:0:8})"
+            echo '```'
+            tail -c 42000 ci.log
+            echo '```'
+          } > body.md
+          NUM="$(gh issue list --state open --search 'CI-Logs in:title' --json number --jq '.[0].number' 2>/dev/null || true)"
+          if [ -z "$NUM" ]; then
+            gh issue create --title "CI-Logs" --body-file body.md
+          else
+            gh issue comment "$NUM" --body-file body.md
+          fi || echo "Issue-Update fehlgeschlagen (nicht kritisch)."
+
+      - name: Fehlerlog zusätzlich als Annotation
+        if: failure()
+        run: |
+          echo "::error title=Kompilierung fehlgeschlagen::Siehe Issue 'CI-Logs' für das vollständige Gradle-Log."

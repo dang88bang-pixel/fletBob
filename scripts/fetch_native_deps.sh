@@ -39,13 +39,22 @@ if [ ! -f "$LIBARCHIVE_DIR/CMakeLists.txt" ]; then
   TMP_TAR="$THIRD_PARTY/libarchive-${LIBARCHIVE_VERSION}.tar.gz"
   # Optional: erwarteten Hash über Umgebungsvariable pinnen (CI-Empfehlung).
   EXPECTED="${LIBARCHIVE_SHA256:-}"
-  curl -fsSL --retry 3 --retry-delay 2 \
-    "https://github.com/libarchive/libarchive/releases/download/v${LIBARCHIVE_VERSION}/libarchive-${LIBARCHIVE_VERSION}.tar.gz" \
-    -o "$TMP_TAR"
+  # Release-Asset ist der Regelfall; codeload dient als Ausweichweg, falls das
+  # Asset (z. B. bei älteren Tags) nicht angehängt ist.
+  if ! curl -fsSL --retry 3 --retry-delay 2 \
+      "https://github.com/libarchive/libarchive/releases/download/v${LIBARCHIVE_VERSION}/libarchive-${LIBARCHIVE_VERSION}.tar.gz" \
+      -o "$TMP_TAR"; then
+    echo "  Release-Asset nicht verfügbar – nutze codeload-Quellarchiv."
+    curl -fsSL --retry 3 --retry-delay 2 \
+      "https://codeload.github.com/libarchive/libarchive/tar.gz/refs/tags/v${LIBARCHIVE_VERSION}" \
+      -o "$TMP_TAR"
+  fi
   verify_sha256 "$TMP_TAR" "$EXPECTED"
   rm -rf "$LIBARCHIVE_DIR"
   mkdir -p "$LIBARCHIVE_DIR"
-  tar -xzf "$TMP_TAR" --strip-components=1 -C "$LIBARCHIVE_DIR"
+  tar -xzf "$TMP_TAR" --strip-components=1 -C "$LIBARCHIVE_DIR" || {
+    echo "FEHLER: libarchive-Archiv nicht entpackbar: $TMP_TAR"; exit 1;
+  }
   rm -f "$TMP_TAR"
   echo "libarchive bereit: $LIBARCHIVE_DIR"
 else
