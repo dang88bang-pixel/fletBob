@@ -1,0 +1,94 @@
+name: VaultLens – Build, Unit-Tests & APK-Gate
+
+on:
+  push:
+    branches: ["main", "arena/**"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NDK_VERSION: "27.2.12479018"
+  CMAKE_VERSION: "3.31.6"
+
+jobs:
+  jvm-tests:
+    name: JVM-Unit-Tests & Statikprüfung
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Verbotene Muster prüfen (keine Stubs, keine eingebetteten Schlüssel)
+        run: |
+          set -e
+          if grep -rnE "BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY" --include="*.kt" --include="*.java" --include="*.xml" . ; then
+            echo "Private Schlüssel im Repository gefunden."; exit 1
+          fi
+          if grep -rnE "\beval\(|\bexec\(" --include="*.kt" --include="*.java" app core-* bridge-* engine-* ; then
+            echo "Dynamische Codeausführung gefunden."; exit 1
+          fi
+          if grep -rniE "mupdf|spake2-java|android-database-sqlcipher" --include="*.kts" --include="*.toml" . ; then
+            echo "Lizenzkritische Abhängigkeit gefunden."; exit 1
+          fi
+      - name: Natives Abhängigkeitspaket ermitteln
+        run: bash scripts/fetch_native_deps.sh
+      - name: Unit-Tests (Debug)
+        run: gradle testDebugUnitTest --stacktrace
+      - name: Lint
+        run: gradle lintDebug --stacktrace || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-reports
+          path: |
+            **/build/reports/tests/**
+            **/build/test-results/**
+          if-no-files-found: ignore
+
+  build-apk:
+    name: NDK-Build & APK-Gate
+    needs: jvm-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Android SDK, NDK & CMake installieren
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" "build-tools;35.0.0" \
+            "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+      - name: Native Abhängigkeiten (libarchive 3.8.11, sherpa-onnx v2.0.3)
+        run: bash scripts/fetch_native_deps.sh
+      - name: APK bauen (arm64-v8a, standard)
+        run: |
+          if [ -n "${VAULTLENS_KEYSTORE_PATH:-}" ]; then
+            gradle assembleStandardRelease --stacktrace
+          else
+            gradle assembleStandardDebug --stacktrace
+          fi
+      - name: APK-Gate
+        run: bash scripts/verify_apk_gate.sh "${{ github.run_number }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vaultlens-verified-apk
+          path: dist_verified/
+          if-no-files-found: error

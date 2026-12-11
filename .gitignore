@@ -1,0 +1,32 @@
+# Android / Gradle
+.gradle/
+build/
+*/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Native third-party sources are fetched by scripts/fetch_native_deps.sh
+*/third_party/
+third_party/
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+
+# Signing material must never be committed
+*.jks
+*.keystore
+keystore.properties
+
+# App-specific outputs
+dist_verified/
+*.apk
+*.aab
+*.vlenc
+
+# OS noise
+.DS_Store
+Thumbs.db
