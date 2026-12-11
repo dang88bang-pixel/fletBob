@@ -79,8 +79,22 @@ if [ ! -f "$SHERPA_DIR/jniLibs/arm64-v8a/libsherpa-onnx-jni.so" ]; then
 
   # Nur arm64-v8a übernehmen (Samsung Galaxy S10 / Galaxy-S10-Duos).
   find "$TMP_EXTRACT" -type f -path "*/arm64-v8a/*.so" -exec cp -f {} "$SHERPA_DIR/jniLibs/arm64-v8a/" \;
-  # Offizielle Kotlin-API (com.k2fsa.sherpa.onnx) übernehmen.
-  find "$TMP_EXTRACT" -type f -name "*.kt" -path "*sherpa*" -exec cp -f {} "$SHERPA_DIR/kotlin-api/" \;
+  # Die Kotlin-API liegt nicht im Android-Binärarchiv, sondern im Quellbaum
+  # (sherpa-onnx/kotlin-api). Beide Pakete stammen aus demselben Tag.
+  SRC_TAR="$THIRD_PARTY/sherpa-onnx-${SHERPA_ONNX_VERSION}-src.tar.gz"
+  SRC_DIR="$THIRD_PARTY/_sherpa_src"
+  rm -rf "$SRC_DIR"
+  mkdir -p "$SRC_DIR"
+  if ! curl -fsSL --retry 3 --retry-delay 2 \
+      "https://codeload.github.com/k2-fsa/sherpa-onnx/tar.gz/refs/tags/${SHERPA_ONNX_VERSION}" \
+      -o "$SRC_TAR"; then
+    curl -fsSL --retry 3 --retry-delay 2 \
+      "https://codeload.github.com/k2-fsa/sherpa-onnx/tar.gz/refs/heads/master" \
+      -o "$SRC_TAR"
+  fi
+  tar -xzf "$SRC_TAR" -C "$SRC_DIR"
+  find "$SRC_DIR" -type f -path "*/sherpa-onnx/kotlin-api/*.kt" -exec cp -f {} "$SHERPA_DIR/kotlin-api/" \;
+  rm -rf "$SRC_DIR" "$SRC_TAR"
 
   if [ ! -f "$SHERPA_DIR/jniLibs/arm64-v8a/libsherpa-onnx-jni.so" ]; then
     echo "FEHLER: libsherpa-onnx-jni.so nicht im Archiv gefunden."
