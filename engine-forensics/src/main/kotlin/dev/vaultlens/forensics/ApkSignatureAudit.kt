@@ -49,17 +49,18 @@ class ApkSignatureAudit {
             )
         }
 
-        val signers = result.signers.map { signer ->
-            val certificate = signer.certificates.first()
+        // apksig 8.7.x liefert die Zertifikate flach (getSignerCertificates) und
+        // die Schema-Prüfergebnisse am Gesamtergebnis (isVerifiedUsingVxScheme).
+        val signers = result.signerCertificates.map { certificate ->
             ApkSignerSummary(
                 subject = certificate.subjectX500Principal.name,
                 issuer = certificate.issuerX500Principal.name,
                 certificateSha256 = MessageDigest.getInstance("SHA-256")
                     .digest(certificate.encoded)
                     .joinToString("") { "%02x".format(it) },
-                verifiedV1 = signer.isVerifiedUsingV1Scheme,
-                verifiedV2 = signer.isVerifiedUsingV2Scheme,
-                verifiedV3 = signer.isVerifiedUsingV3Scheme
+                verifiedV1 = result.isVerifiedUsingV1Scheme,
+                verifiedV2 = result.isVerifiedUsingV2Scheme,
+                verifiedV3 = result.isVerifiedUsingV3Scheme
             )
         }
 

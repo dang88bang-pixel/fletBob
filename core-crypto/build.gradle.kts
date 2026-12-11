@@ -23,7 +23,6 @@ dependencies {
     api(project(":core-model"))
     api(libs.bouncycastle.prov)
     implementation(libs.bouncycastle.pkix)
-    implementation(libs.tink.android)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.core.ktx)
 
