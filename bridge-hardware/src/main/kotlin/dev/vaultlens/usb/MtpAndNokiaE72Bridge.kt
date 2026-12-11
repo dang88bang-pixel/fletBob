@@ -117,7 +117,7 @@ class MtpAndNokiaE72Bridge(private val context: Context) {
             val result = mutableListOf<MtpItemSummary>()
             val storageIds = mtp.storageIds ?: return emptyList()
             for (storageId in storageIds) {
-                val handles = mtp.getObjectHandles(storageId, MtpConstants.FORMAT_ANY, 0) ?: continue
+                val handles = mtp.getObjectHandles(storageId, 0, 0) ?: continue
                 for (handle in handles) {
                     if (result.size >= maxObjects) return result
                     val info: MtpObjectInfo = mtp.getObjectInfo(handle) ?: continue

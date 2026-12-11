@@ -113,7 +113,7 @@ class PdfTileRedactor(
                                     val destRect = RectF(
                                         0f,
                                         stripTopPx / scale,
-                                        pageWidthPt,
+                                        pageWidthPt.toFloat(),
                                         (stripTopPx + stripHeightPx) / scale
                                     )
                                     outputCanvas.drawBitmap(bitmap, null, destRect, destPaint)

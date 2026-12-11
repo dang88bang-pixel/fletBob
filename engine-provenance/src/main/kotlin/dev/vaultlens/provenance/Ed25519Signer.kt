@@ -2,7 +2,7 @@ package dev.vaultlens.provenance
 
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
-import org.bouncycastle.crypto.signers.Ed25519Signer
+import org.bouncycastle.crypto.signers.Ed25519Signer as BcEd25519Signer
 import java.io.File
 import java.security.SecureRandom
 import java.util.Base64
@@ -39,7 +39,7 @@ class Ed25519Signer(private val seed: ByteArray) {
 
         fun verify(publicKeyBase64: String, message: ByteArray, signatureBase64: String): Boolean {
             val publicKey = Ed25519PublicKeyParameters(Base64.getDecoder().decode(publicKeyBase64), 0)
-            val signer = Ed25519Signer()
+            val signer = BcEd25519Signer()
             signer.init(false, publicKey)
             signer.update(message, 0, message.size)
             return signer.verifySignature(Base64.getDecoder().decode(signatureBase64))
@@ -60,7 +60,7 @@ class Ed25519Signer(private val seed: ByteArray) {
     fun publicKeyBytes(): ByteArray = publicKey.encoded
 
     fun sign(message: ByteArray): String {
-        val signer = Ed25519Signer()
+        val signer = BcEd25519Signer()
         signer.init(true, privateKey)
         signer.update(message, 0, message.size)
         return Base64.getEncoder().encodeToString(signer.generateSignature())

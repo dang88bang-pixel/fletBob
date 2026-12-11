@@ -38,6 +38,9 @@ class ReadOnlyBlockDeviceDriver(
     override val blockSize: Int
         get() = delegate.blockSize
 
+    override val blocks: Long
+        get() = delegate.blocks
+
     override fun init() = delegate.init()
 
     override fun read(deviceOffset: Long, dest: ByteBuffer) = delegate.read(deviceOffset, dest)
@@ -109,6 +112,7 @@ class ReadOnlyUsbStorageBridge(private val context: Context) {
 
     companion object {
         const val ACTION_USB_PERMISSION = "dev.vaultlens.USB_PERMISSION"
+        const val MAX_SINGLE_COPY_BYTES = 4L * 1024L * 1024L * 1024L
     }
 
     private val usbManager: UsbManager =
@@ -178,21 +182,6 @@ class ReadOnlyUsbStorageBridge(private val context: Context) {
                 "libaums-Fehler: ${t.message ?: t.javaClass.simpleName}",
                 safFallbackRecommended = true
             )
-        } finally {
-            runCatching { device.close() }
-        }
-    }
-
-    /**
-     * Liest Rohsektoren über den [ReadOnlyBlockDeviceDriver]. Damit laufen alle
-     * Imaging-/Carving-Zugriffe durch denselben Write-Blocker wie die Dateizugriffe.
-     */
-    fun readRawSectors(device: UsbMassStorageDevice, offset: Long, length: Int): ByteArray {
-        require(hasPermission(device.usbDevice)) { "USB-Berechtigung fehlt." }
-        require(length > 0 && length % 512 == 0) { "Länge muss ein positives Vielfaches von 512 sein." }
-        device.init()
-        try {
-            return ReadOnlyBlockDeviceDriver(device.blockDevice).readSectors(offset, length)
         } finally {
             runCatching { device.close() }
         }
@@ -276,7 +265,4 @@ class ReadOnlyUsbStorageBridge(private val context: Context) {
         }
     }
 
-    private companion object {
-        const val MAX_SINGLE_COPY_BYTES = 4L * 1024L * 1024L * 1024L
-    }
 }

@@ -49,16 +49,26 @@ jobs:
           set -o pipefail
           gradle --continue --console=plain :core-model:test :engine-provenance:test 2>&1 | tee -a ci.log
 
+      - name: API-Probe der Fremdbibliotheken
+        if: always()
+        run: |
+          set -o pipefail
+          bash scripts/ci_api_probe.sh 2>&1 | tee probe.log
+
       - name: Log als Issue-Kommentar veröffentlichen
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          touch ci.log
+          touch ci.log probe.log
           {
             echo "### Lauf ${{ github.run_id }} (${GITHUB_SHA:0:8})"
             echo '```'
-            tail -c 42000 ci.log
+            tail -c 30000 ci.log
+            echo '```'
+            echo "### API-Probe"
+            echo '```'
+            head -c 20000 probe.log
             echo '```'
           } > body.md
           NUM="$(gh issue list --state open --search 'CI-Logs in:title' --json number --jq '.[0].number' 2>/dev/null || true)"
